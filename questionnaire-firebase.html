@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionnaire de Questionnaires Scolaires</title>
+    <meta name="author" content="A Juarez">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 10px;
+            background: #f0f4f8;
+            color: #1a202c;
+        }
+        header {
+            background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 100%);
+            color: white;
+            padding: 32px 24px;
+            border-radius: 14px;
+            margin-bottom: 28px;
+            box-shadow: 0 4px 12px rgba(0,0,0,.12);
+        }
+        header h1 { margin: 0 0 8px; font-size: 2rem; font-weight: 700; }
+        header p  { margin: 0; font-size: 0.95rem; color: rgba(255,255,255,0.85); }
+
+        /* ── Bannière Firebase non configuré ── */
+        #banniereConfig {
+            background: #fff3cd;
+            border-left: 5px solid #f59e0b;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        #banniereConfig strong { color: #92400e; }
+        #banniereConfig a { color: #2b6cb0; }
+
+        /* ── Onglets ── */
+        .tabs-menu {
+            display: flex; gap: 8px; margin-bottom: 24px;
+            flex-wrap: wrap; border-bottom: 2px solid #e2e8f0;
+        }
+        .tab-btn {
+            padding: 12px 20px; border: none; background: none;
+            color: #718096; cursor: pointer; font-size: 14px;
+            font-weight: 600; border-bottom: 3px solid transparent;
+            transition: all .2s; font-family: inherit;
+        }
+        .tab-btn:hover { color: #2b6cb0; }
+        .tab-btn.active { color: #2b6cb0; border-bottom-color: #3182ce; }
+        .tab-content { display: none; animation: fadeIn .2s; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+        h2 {
+            font-size: 1.6rem; font-weight: 700; color: #1a365d;
+            margin: 0 0 24px; padding-bottom: 12px;
+            border-bottom: 2px solid #bee3f8;
+        }
+        h3 {
+            font-size: 1.1rem; font-weight: 700; color: #1a365d;
+            margin: 20px 0 14px; padding: 10px 14px;
+            background: #dbeafe; border-left: 5px solid #2b6cb0;
+            border-radius: 0 6px 6px 0;
+        }
+        .section {
+            background: white; border: 1px solid #bee3f8;
+            border-left: 5px solid #3182ce; padding: 24px;
+            border-radius: 10px; margin-bottom: 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,.05);
+        }
+        .form-group { margin-bottom: 16px; }
+        label {
+            display: block; font-size: 0.9rem; font-weight: 600;
+            color: #4a5568; margin-bottom: 6px;
+        }
+        input[type="text"], input[type="number"], input[type="date"],
+        select, textarea {
+            width: 100%; padding: 10px 12px;
+            border: 1.5px solid #cbd5e0; border-radius: 8px;
+            font-size: 14px; font-family: inherit; background: white;
+            color: #2d3748; outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66,153,225,.15);
+        }
+        button {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 11px 24px; border: none; border-radius: 8px;
+            background: #3182ce; color: white; cursor: pointer;
+            font-size: 14px; font-weight: 600; font-family: inherit;
+            transition: background .18s, transform .12s;
+            box-shadow: 0 1px 3px rgba(0,0,0,.12);
+        }
+        button:hover { background: #2b6cb0; transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+        button.btn-secondary { background: #718096; }
+        button.btn-secondary:hover { background: #4a5568; }
+        button.btn-success { background: #38a169; }
+        button.btn-success:hover { background: #276749; }
+        button.btn-danger { background: #e53e3e; }
+        button.btn-danger:hover { background: #c53030; }
+        button.btn-sm { padding: 8px 14px; font-size: 13px; }
+
+        .checkbox-group, .radio-group { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+        .checkbox-item, .radio-item { display: flex; align-items: center; gap: 8px; }
+        input[type="checkbox"], input[type="radio"] {
+            cursor: pointer; width: 18px; height: 18px; accent-color: #3182ce;
+        }
+        .checkbox-item label, .radio-item label { margin: 0; font-weight: 500; cursor: pointer; }
+
+        table {
+            width: 100%; border-collapse: collapse; background: white;
+            margin: 16px 0; border-radius: 8px; overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,.08);
+        }
+        th {
+            background: #ebf4ff; color: #2c5282; font-weight: 700;
+            font-size: 0.88rem; padding: 12px 10px;
+            border: 1px solid #bee3f8; text-align: left;
+        }
+        td { padding: 10px; border: 1px solid #e2e8f0; font-size: 0.9rem; }
+        tr:nth-child(even) td { background: #f7fafc; }
+        tr:hover td { background: #edf2f7; }
+
+        .upload-zone {
+            border: 2px dashed #90cdf4; border-radius: 10px;
+            padding: 32px 20px; text-align: center;
+            background: #f7fafc; color: #4a5568; margin: 16px 0;
+        }
+        .upload-zone input[type="file"] {
+            width: auto; border: none; background: none; padding: 0; margin: 8px 0;
+        }
+        .grid-2 {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 16px;
+        }
+        @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .alert { padding: 14px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 0.95rem; }
+        .alert-success { background: #c6f6d5; color: #22543d; border-left: 4px solid #38a169; }
+        .alert-error   { background: #fed7d7; color: #742a2a; border-left: 4px solid #e53e3e; }
+        .alert-info    { background: #bee3f8; color: #2c5282; border-left: 4px solid #3182ce; }
+        .alert-warning { background: #fefcbf; color: #744210; border-left: 4px solid #d69e2e; }
+
+        .count-badge {
+            display: inline-block; background: #3182ce; color: white;
+            padding: 6px 12px; border-radius: 20px;
+            font-size: 0.85rem; font-weight: 600; margin-left: 8px;
+        }
+
+        /* ── Statut Firebase ── */
+        .firebase-status {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 0.82rem; font-weight: 600; padding: 4px 10px;
+            border-radius: 20px; margin-left: 12px;
+        }
+        .firebase-status.ok  { background: #c6f6d5; color: #276749; }
+        .firebase-status.err { background: #fed7d7; color: #9b2c2c; }
+        .firebase-status.loading { background: #fefcbf; color: #744210; }
+
+        /* ── Indicateur temps réel ── */
+        .live-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            background: #c6f6d5; color: #22543d;
+            padding: 3px 10px; border-radius: 20px;
+            font-size: 0.8rem; font-weight: 700;
+        }
+        .live-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #38a169; animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ── Vue enseignant ── */
+        .question-card {
+            background: white; border: 1px solid #bee3f8;
+            border-left: 5px solid #3182ce; border-radius: 10px;
+            padding: 20px; margin-bottom: 20px;
+        }
+        .question-card h4 {
+            margin: 0 0 16px; color: #1a365d; font-size: 1rem;
+        }
+        .eleve-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            margin: 4px; padding: 10px 16px; border-radius: 8px;
+            border: 2px solid #cbd5e0; background: white;
+            color: #2d3748; cursor: pointer; font-size: 0.9rem;
+            font-weight: 500; font-family: inherit;
+            transition: all .15s; box-shadow: none;
+        }
+        .eleve-btn:hover { border-color: #4299e1; background: #ebf4ff; transform: none; }
+        .eleve-btn.actif { border-color: #38a169; background: #c6f6d5; color: #22543d; }
+
+        /* ── Config panel ── */
+        .config-panel {
+            background: #fffbeb; border: 1.5px solid #f59e0b;
+            border-radius: 10px; padding: 24px; margin-bottom: 24px;
+        }
+        .config-panel h3 {
+            background: #fef3c7; border-left-color: #d97706;
+            color: #92400e;
+        }
+        code {
+            background: #e2e8f0; padding: 2px 6px;
+            border-radius: 4px; font-size: 0.88em;
+        }
+
+        footer {
+            margin-top: 40px; padding: 16px; text-align: center;
+            font-size: 0.75rem; color: #a0aec0;
+            border-top: 1px solid #e2e8f0;
+        }
+        .mt-3 { margin-top: 24px; }
+        .text-muted { color: #a0aec0; }
+        .text-center { text-align: center; }
+
+        /* ── Lien résultat ── */
+        .lien-result {
+            background: #c6f6d5; border-left: 4px solid #38a169;
+            border-radius: 8px; padding: 20px; margin-top: 8px;
+        }
+        .lien-box {
+            display: flex; gap: 8px; align-items: center;
+            flex-wrap: wrap; margin: 12px 0;
+        }
+        .lien-box input {
+            flex: 1; min-width: 200px; padding: 10px;
+            border: 1.5px solid #38a169; border-radius: 6px;
+            font-size: 0.85rem; background: #f0fff4; color: #22543d;
+        }
+        .lien-tester {
+            display: inline-block; background: #2b6cb0; color: white;
+            padding: 10px 18px; border-radius: 8px; text-decoration: none;
+            font-weight: 600; font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📋 Gestionnaire de Questionnaires Scolaires
+        <span id="fbStatus" class="firebase-status loading">⏳ Connexion…</span>
+    </h1>
+    <p>Créez, envoyez et analysez les réponses des enseignants en temps réel</p>
+</header>
+
+<!-- Bannière config manquante -->
+<div id="banniereConfig">
+    ⚠️ <strong>Firebase non configuré.</strong>
+    Ouvre ce fichier dans un éditeur, repère le bloc <code>CONFIGURATION FIREBASE</code>
+    et colle tes clés. <a href="#tab-config" onclick="switchTab('config',null)">Voir l'aide →</a>
+</div>
+
+<!-- ── Onglets ── -->
+<div class="tabs-menu">
+    <button class="tab-btn active"  onclick="switchTab('donnees',this)">📥 Données</button>
+    <button class="tab-btn"         onclick="switchTab('dispositifs',this)">🏷️ Dispositifs</button>
+    <button class="tab-btn"         onclick="switchTab('enseignants',this)">👨‍🏫 Enseignants</button>
+    <button class="tab-btn"         onclick="switchTab('questionnaires',this)">📋 Questionnaires</button>
+    <button class="tab-btn"         onclick="switchTab('envoi',this)">🔗 Envoi</button>
+    <button class="tab-btn"         onclick="switchTab('repondre',this)">✅ Répondre</button>
+    <button class="tab-btn"         onclick="switchTab('reponses',this)">📊 Réponses</button>
+    <button class="tab-btn"         onclick="switchTab('export',this)">📤 Export</button>
+    <button class="tab-btn"         onclick="switchTab('config',this)">⚙️ Config</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 1 : DONNÉES
+════════════════════════════════════════════════════════════════ -->
+<div id="donnees" class="tab-content active">
+    <h2>📥 Gestion des données</h2>
+
+    <div class="section">
+        <h3>Import CSV — Élèves</h3>
+        <p style="color:#718096; margin-bottom:16px;">
+            Format : <code>nom;prenom;jj/mm/aaaa;M/F;niveau;classe</code><br>
+            Première ligne d'en-tête ignorée automatiquement.
+        </p>
+        <div class="upload-zone">
+            <p><strong>📄 Sélectionner fichier CSV</strong></p>
+            <input type="file" id="uploadCsv" accept=".csv">
+            <div style="margin-top:12px;">
+                <button onclick="importerCsv()" class="btn-success">✅ Importer</button>
+            </div>
+        </div>
+        <div id="msgImport"></div>
+    </div>
+
+    <div class="section">
+        <h3>État des données <span class="live-badge"><span class="live-dot"></span>Temps réel</span></h3>
+        <div id="statsData"><p class="text-muted">Chargement…</p></div>
+    </div>
+
+    <div class="section">
+        <h3>Gestion</h3>
+        <button onclick="reinitialiserEleves()" class="btn-danger btn-sm">🗑️ Supprimer tous les élèves</button>
+    </div>
+
+    <div class="section mt-3">
+        <h3>Liste des élèves</h3>
+        <div class="form-group">
+            <input type="text" id="rechercheEleve" placeholder="Rechercher par nom ou prénom…" oninput="filtrerEleves()">
+        </div>
+        <div id="listeEleves"><p class="text-muted">Chargement…</p></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB DISPOSITIFS
+════════════════════════════════════════════════════════════════ -->
+<div id="dispositifs" class="tab-content">
+    <h2>🏷️ Gestion des dispositifs</h2>
+    <div class="section">
+        <h3>Créer un dispositif</h3>
+        <p style="color:#718096; margin-bottom:16px;">Créez ici les dispositifs (ULIS, PAP, PPRE, RASED…) puis affectez-les aux élèves.</p>
+        <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+            <div class="form-group" style="flex:1; min-width:200px; margin:0;">
+                <label for="nomNouveauDisp">Nom du dispositif</label>
+                <input type="text" id="nomNouveauDisp" placeholder="Ex: ULIS, PAP, PPRE…" onkeydown="if(event.key==='Enter') creerDispositif()">
+            </div>
+            <button onclick="creerDispositif()" class="btn-success">➕ Créer</button>
+        </div>
+        <div id="msgDispositif" style="margin-top:12px;"></div>
+    </div>
+    <div class="section mt-3">
+        <h3>Dispositifs existants</h3>
+        <div id="listeDispositifs"><p class="text-muted">Chargement…</p></div>
+    </div>
+    <div class="section mt-3">
+        <h3>Affecter des dispositifs aux élèves</h3>
+        <div class="form-group">
+            <input type="text" id="rechercheEleveDisp" placeholder="Rechercher un élève…" oninput="filtrerElevesDisp()">
+        </div>
+        <div id="listeElevesDisp"><p class="text-muted">Tapez un nom pour rechercher</p></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 2 : ENSEIGNANTS
+════════════════════════════════════════════════════════════════ -->
+<div id="enseignants" class="tab-content">
+    <h2>👨‍🏫 Gestion des enseignants</h2>
+
+    <div class="section">
+        <h3>Ajouter un enseignant</h3>
+        <div class="grid-2">
+            <div class="form-group">
+                <label for="nomEns">Nom</label>
+                <input type="text" id="nomEns" placeholder="Ex: Dupont">
+            </div>
+            <div class="form-group">
+                <label for="prenomEns">Prénom</label>
+                <input type="text" id="prenomEns" placeholder="Ex: Marie">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Classes rattachées</label>
+            <div class="checkbox-group" id="classesCheckboxEns"></div>
+        </div>
+        <button onclick="ajouterEnseignant()" class="btn-success">✅ Ajouter</button>
+    </div>
+
+    <div class="section mt-3">
+        <h3>Liste des enseignants</h3>
+        <div id="listeEnseignants"><p class="text-muted">Chargement…</p></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 3 : QUESTIONNAIRES
+════════════════════════════════════════════════════════════════ -->
+<div id="questionnaires" class="tab-content">
+    <h2>📋 Questionnaires</h2>
+
+    <div class="section">
+        <h3>Créer un nouveau questionnaire</h3>
+        <div class="form-group">
+            <label for="titreQuestionnaire">Titre</label>
+            <input type="text" id="titreQuestionnaire" placeholder="Ex: Bilan Lecture P4">
+        </div>
+        <div class="form-group">
+            <label for="nbQuestionsInput">Nombre de questions</label>
+            <input type="number" id="nbQuestionsInput" value="1" min="1">
+            <button onclick="genererQuestionsForm()" class="btn-secondary btn-sm" style="margin-top:8px;">Générer</button>
+        </div>
+        <div id="questionsForm" style="margin-top:16px;"></div>
+        <button onclick="creerQuestionnaire()" class="btn-success">✅ Créer le questionnaire</button>
+    </div>
+
+    <div class="section mt-3">
+        <h3>Questionnaires existants</h3>
+        <div id="listeQuestionnaires"><p class="text-muted">Chargement…</p></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 4 : ENVOI
+════════════════════════════════════════════════════════════════ -->
+<div id="envoi" class="tab-content">
+    <h2>🔗 Envoi aux enseignants</h2>
+
+    <div class="section">
+        <h3>Sélectionner un questionnaire</h3>
+        <div class="form-group">
+            <select id="selectQuestionnaire" onchange="onSelectQuestEnvoi()">
+                <option value="">-- Choisir --</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="section" id="sectionSelection" style="display:none;">
+        <h3>Cibler les élèves <small style="font-weight:400; color:#718096;">(critères cumulatifs)</small></h3>
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Classes</label>
+                <div class="checkbox-group" id="classesCheckbox"></div>
+            </div>
+            <div class="form-group">
+                <label>Niveaux</label>
+                <div class="checkbox-group" id="niveauxCheckbox"></div>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Années de naissance</label>
+                <div class="checkbox-group" id="anneeNaissanceCheckbox"></div>
+            </div>
+            <div class="form-group">
+                <label>Dispositifs</label>
+                <div class="checkbox-group" id="dispositifsCheckbox"></div>
+            </div>
+        </div>
+        <div style="padding:14px; background:#ebf4ff; border-radius:8px; margin:16px 0;">
+            <strong>Élèves sélectionnés :</strong>
+            <span class="count-badge" id="countEleves">0</span>
+            <div id="previewEleves" style="margin-top:12px; max-height:260px; overflow-y:auto;"></div>
+        </div>
+        <button onclick="genererLien()" class="btn-success">🔗 Générer le lien d'accès</button>
+        <div id="resultatLien" style="margin-top:20px;"></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 5 : RÉPONDRE (vue enseignant)
+════════════════════════════════════════════════════════════════ -->
+<div id="repondre" class="tab-content">
+    <h2>✅ Remplir un questionnaire</h2>
+
+    <div id="sectionChargement" class="section">
+        <div id="msgChargement" style="color:#718096; margin-bottom:16px;">
+            Chargement du questionnaire…
+        </div>
+    </div>
+
+    <div id="sectionRepondre" style="display:none;" class="section mt-3">
+        <h3 id="titreQuestionnaireAcces"></h3>
+
+        <div class="form-group">
+            <label for="selectClasse">Votre classe</label>
+            <select id="selectClasse" onchange="afficherFormsEleves()">
+                <option value="">-- Choisir votre classe --</option>
+            </select>
+        </div>
+
+        <div id="formsEleves" style="margin-top:20px;"></div>
+
+        <div id="btnSauvegarder" style="display:none; margin-top:24px;">
+            <div style="padding:14px; background:#c6f6d5; border-radius:8px; border-left:4px solid #38a169; margin-bottom:16px;">
+                <p style="margin:0; color:#22543d;">✅ <strong>Cliquez sur les noms</strong> pour cocher/décocher. Sauvegardez quand vous avez terminé.</p>
+            </div>
+            <button onclick="sauvegarderReponses()" class="btn-success">💾 Sauvegarder les réponses</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 6 : RÉPONSES
+════════════════════════════════════════════════════════════════ -->
+<div id="reponses" class="tab-content">
+    <h2>📊 Consultation des réponses <span class="live-badge"><span class="live-dot"></span>Temps réel</span></h2>
+
+    <div class="section">
+        <h3>Sélectionner un questionnaire</h3>
+        <div class="form-group">
+            <select id="selectQuestReponses" onchange="abonnerReponses()">
+                <option value="">-- Choisir --</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="sectionReponses" style="display:none;" class="section mt-3">
+        <h3 id="titreReponses"></h3>
+        <div id="contenuReponses"></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 7 : EXPORT
+════════════════════════════════════════════════════════════════ -->
+<div id="export" class="tab-content">
+    <h2>📤 Export des réponses</h2>
+
+    <div class="section">
+        <h3>Sélectionner un questionnaire</h3>
+        <div class="form-group">
+            <select id="selectQuestExport" onchange="onSelectQuestExport()">
+                <option value="">-- Choisir --</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="sectionExportFormat" style="display:none;" class="section mt-3">
+        <h3>Format d'export</h3>
+        <div class="radio-group">
+            <div class="radio-item">
+                <input type="radio" id="exportCsv" name="formatExport" value="csv" checked>
+                <label for="exportCsv">📊 CSV (Excel)</label>
+            </div>
+            <div class="radio-item">
+                <input type="radio" id="exportPdf" name="formatExport" value="pdf">
+                <label for="exportPdf">📄 PDF</label>
+            </div>
+        </div>
+        <button onclick="lancerExport()" class="btn-success" style="margin-top:16px;">✅ Exporter</button>
+    </div>
+
+    <div id="sectionSelectColonnes" style="display:none;" class="section mt-3">
+        <h3>Colonnes à inclure dans le PDF</h3>
+        <div class="checkbox-group" id="colonnesCheckbox"></div>
+        <button onclick="exporterPdf()" class="btn-success" style="margin-top:16px;">📄 Générer PDF</button>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 8 : CONFIG
+════════════════════════════════════════════════════════════════ -->
+<div id="config" class="tab-content">
+    <h2>⚙️ Configuration Firebase</h2>
+
+    <div class="config-panel">
+        <h3>🔧 Comment configurer Firebase (5 minutes)</h3>
+        <ol style="line-height:2; color:#4a5568;">
+            <li>Va sur <a href="https://console.firebase.google.com" target="_blank"><strong>console.firebase.google.com</strong></a> → crée un projet (nom libre)</li>
+            <li>Dans le projet → <strong>Firestore Database</strong> → Créer la base → mode <strong>Test</strong></li>
+            <li>⚙️ Paramètres du projet → <strong>Ajouter une application Web</strong> → copie le bloc <code>firebaseConfig</code></li>
+            <li>Ouvre ce fichier HTML dans un éditeur de texte</li>
+            <li>Repère le bloc <code>CONFIGURATION FIREBASE — À REMPLIR</code> et colle tes valeurs</li>
+            <li>Sauvegarde → recharge la page → le statut passe au vert ✅</li>
+        </ol>
+        <div style="background:#e2e8f0; border-radius:8px; padding:16px; margin-top:12px; font-family:monospace; font-size:0.85rem; white-space:pre-wrap;">const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "mon-projet.firebaseapp.com",
+  projectId: "mon-projet",
+  storageBucket: "mon-projet.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abc..."
+};</div>
+    </div>
+
+    <div class="section">
+        <h3>Statut actuel</h3>
+        <div id="configStatus"><p class="text-muted">Vérification…</p></div>
+    </div>
+</div>
+
+<footer>© A Juarez — Tous droits réservés</footer>
+
+<!-- ══ Firebase SDK ══ -->
+<script type="module">
+// ════════════════════════════════════════════════════════════════
+//  CONFIGURATION FIREBASE — À REMPLIR
+//  Remplace les valeurs ci-dessous par celles de ta console Firebase
+// ════════════════════════════════════════════════════════════════
+const firebaseConfig = {
+    apiKey:            "AIzaSyC0pY9Ed4C4iRbtX19vl0sVd1D1A5jbHxc",
+    authDomain:        "questionnaires-ecole.firebaseapp.com",
+    projectId:         "questionnaires-ecole",
+    storageBucket:     "questionnaires-ecole.firebasestorage.app",
+    messagingSenderId: "508988757948",
+    appId:             "1:508988757948:web:2e593bde2e4666dd397db9"
+};
+// ════════════════════════════════════════════════════════════════
+
+import { initializeApp }                     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, doc,
+         setDoc, getDoc, getDocs, deleteDoc,
+         onSnapshot, addDoc, query, where,
+         serverTimestamp, writeBatch }        from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ── Init ──────────────────────────────────────────────────────
+let db = null;
+let fbOk = false;
+
+const fbStatus   = document.getElementById('fbStatus');
+const banniereEl = document.getElementById('banniereConfig');
+const configSt   = document.getElementById('configStatus');
+
+function setStatus(ok, msg) {
+    fbStatus.className = 'firebase-status ' + (ok ? 'ok' : 'err');
+    fbStatus.textContent = ok ? '✅ ' + msg : '❌ ' + msg;
+    if (configSt) configSt.innerHTML = ok
+        ? `<div class="alert alert-success">✅ Firebase connecté — base de données : <strong>${firebaseConfig.projectId}</strong></div>`
+        : `<div class="alert alert-error">❌ ${msg}</div>`;
+}
+
+try {
+    if (firebaseConfig.apiKey === 'COLLE_ICI') {
+        throw new Error('Clés Firebase non configurées');
+    }
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    fbOk = true;
+    setStatus(true, 'Firebase connecté');
+    banniereEl.style.display = 'none';
+} catch(e) {
+    setStatus(false, e.message);
+    banniereEl.style.display = 'block';
+}
+
+// ── Collections Firestore ──────────────────────────────────────
+const COL_ELEVES          = 'eleves';
+const COL_ENSEIGNANTS     = 'enseignants';
+const COL_QUESTIONNAIRES  = 'questionnaires';
+const COL_ENVOIS          = 'envois';
+const COL_REPONSES        = 'reponses';
+const COL_DISPOSITIFS     = 'dispositifs_ref';
+
+// ── Cache local (pour filtrage/affichage rapide) ───────────────
+let cache = {
+    eleves:         [],
+    enseignants:    [],
+    questionnaires: [],
+    envois:         [],
+    dispositifsRef: [],
+};
+
+let unsubReponses = null; // listener temps réel réponses
+
+// ════════════════════════════════════════════════════════════════
+//  UTILITAIRES
+// ════════════════════════════════════════════════════════════════
+
+window.switchTab = function(name, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(name).classList.add('active');
+    if (btn) btn.classList.add('active');
+    // Actualiser selon onglet
+    if (name === 'donnees')        chargerEleves();
+    if (name === 'enseignants')    chargerEnseignants();
+    if (name === 'questionnaires') chargerQuestionnaires();
+    if (name === 'envoi')          preparerEnvoi();
+    if (name === 'reponses')       preparerSelectReponses();
+    if (name === 'export')         preparerExport();
+};
+
+function exigeFirebase() {
+    if (!fbOk) { alert('Firebase non configuré. Va dans l\'onglet ⚙️ Config.'); return false; }
+    return true;
+}
+
+function msgEl(id, html, type='info') {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = `<div class="alert alert-${type}">${html}</div>`;
+}
+
+function extraireAnnee(dateStr) {
+    if (!dateStr) return null;
+    const p = dateStr.split('/');
+    return p.length === 3 ? parseInt(p[2]) : null;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  TAB 1 — DONNÉES / ÉLÈVES
+// ════════════════════════════════════════════════════════════════
+
+async function chargerEleves() {
+    if (!fbOk) return;
+    const snap = await getDocs(collection(db, COL_ELEVES));
+    cache.eleves = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    afficherListeEleves(cache.eleves);
+    mettreAJourStats();
+    mettreAJourFiltres();
+}
+
+function mettreAJourStats() {
+    const el = document.getElementById('statsData');
+    if (!el) return;
+    el.innerHTML = `
+        <table>
+            <tr><th>Élèves</th><th>Enseignants</th><th>Questionnaires</th></tr>
+            <tr>
+                <td>${cache.eleves.length}</td>
+                <td>${cache.enseignants.length}</td>
+                <td>${cache.questionnaires.length}</td>
+            </tr>
+        </table>`;
+}
+
+let triEleves = { col: 'nom', asc: true };
+
+function afficherListeEleves(eleves) {
+    const div = document.getElementById('listeEleves');
+    if (!div) return;
+    if (!eleves || eleves.length === 0) {
+        div.innerHTML = '<p class="text-muted">Aucun élève</p>'; return;
+    }
+    const sorted = [...eleves].sort((a, b) => {
+        let va = '', vb = '';
+        if (triEleves.col === 'dateNaissance') {
+            const toS = d => { const p=(d||'').split('/'); return p.length===3?p[2]+p[1]+p[0]:''; };
+            va = toS(a.dateNaissance); vb = toS(b.dateNaissance);
+        } else if (triEleves.col === 'dispositifs') {
+            va = (a.dispositifs||[]).join(','); vb = (b.dispositifs||[]).join(',');
+        } else {
+            va = (a[triEleves.col]||'').toString(); vb = (b[triEleves.col]||'').toString();
+        }
+        const cmp = va.localeCompare(vb, 'fr', {sensitivity:'base'});
+        return triEleves.asc ? cmp : -cmp;
+    });
+
+    function th(label, col) {
+        const actif = triEleves.col === col;
+        const fleche = actif ? (triEleves.asc ? ' ▲' : ' ▼') : ' ⇅';
+        const style = actif ? 'cursor:pointer;color:#1a365d;background:#bee3f8;' : 'cursor:pointer;';
+        return `<th style="${style}" onclick="changerTriEleves('${col}')">${label}<span style="font-size:0.75em;opacity:0.7;">${fleche}</span></th>`;
+    }
+
+    let html = '<table><tr>';
+    html += th('Nom','nom') + th('Prénom','prenom') + th('Naissance','dateNaissance');
+    html += th('Sexe','sexe') + th('Niveau','niveau') + th('Classe','classe') + th('Dispositifs','dispositifs');
+    html += '<th>Actions</th></tr>';
+
+    sorted.forEach(e => {
+        const disps = (e.dispositifs||[]).length > 0
+            ? e.dispositifs.map(d => `<span style="display:inline-block;background:#e9d8fd;color:#553c9a;border-radius:4px;padding:1px 7px;margin:1px;font-size:0.82em;font-weight:600;">${d}</span>`).join(' ')
+            : '<span style="color:#a0aec0;">—</span>';
+        html += `<tr>
+            <td><strong>${e.nom||''}</strong></td><td>${e.prenom||''}</td>
+            <td>${e.dateNaissance||''}</td>
+            <td style="text-align:center">${e.sexe||''}</td>
+            <td>${e.niveau||''}</td><td>${e.classe||''}</td>
+            <td>${disps}</td>
+            <td style="white-space:nowrap;">
+                <button onclick="editerEleve('${e.id}')" class="btn-secondary btn-sm" style="margin-right:4px;" title="Modifier">✏️</button>
+                <button onclick="supprimerEleve('${e.id}')" class="btn-danger btn-sm" title="Supprimer">🗑️</button>
+            </td>
+        </tr>`;
+    });
+    html += '</table>';
+    div.innerHTML = html;
+}
+
+function changerTriEleves(col) {
+    if (triEleves.col === col) triEleves.asc = !triEleves.asc;
+    else { triEleves.col = col; triEleves.asc = true; }
+    chargerEleves();
+}
+
+window.filtrerEleves = function() {
+    const q = document.getElementById('rechercheEleve').value.toLowerCase();
+    const filtrés = q.length < 2 ? cache.eleves :
+        cache.eleves.filter(e =>
+            (e.nom||'').toLowerCase().includes(q) ||
+            (e.prenom||'').toLowerCase().includes(q)
+        );
+    afficherListeEleves(filtrés);
+};
+
+window.importerCsv = async function() {
+    if (!exigeFirebase()) return;
+    const file = document.getElementById('uploadCsv').files[0];
+    if (!file) { alert('Sélectionne un fichier CSV'); return; }
+
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+        try {
+            const raw = e.target.result;
+            const normalized = raw.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+            const allLines = normalized.split('\n');
+            const lines = [];
+            for (let k = 0; k < allLines.length; k++) {
+                if (typeof allLines[k] === 'string' && allLines[k].trim() !== '') lines.push(allLines[k]);
+            }
+            if (lines.length < 2) { alert('Fichier CSV vide'); return; }
+
+            const sep = lines[0].indexOf(';') !== -1 ? ';' : ',';
+            const fp = lines[0].split(sep);
+            const col2 = fp.length >= 3 ? fp[2].trim() : '';
+            const start = /^\d{2}\/\d{2}\/\d{4}$/.test(col2) ? 0 : 1;
+
+            msgEl('msgImport', '⏳ Import en cours…', 'info');
+
+            const batch = writeBatch(db);
+            let nbOk = 0, nbKo = 0;
+
+            for (let i = start; i < lines.length; i++) {
+                const line = lines[i].replace(/[;,]+$/,'').trim();
+                if (!line) continue;
+                const p = line.split(sep);
+                if (p.length < 6) { nbKo++; continue; }
+                const nom = p[0].trim(), prenom = p[1].trim(),
+                      dateNaissance = p[2].trim(),
+                      sexe = p[3].trim().toUpperCase(),
+                      niveau = p[4].trim(), classe = p[5].trim();
+                if (nom && prenom && dateNaissance && niveau && classe) {
+                    const ref = doc(collection(db, COL_ELEVES));
+                    batch.set(ref, {
+                        nom, prenom, dateNaissance,
+                        sexe: (sexe==='M'||sexe==='F') ? sexe : '',
+                        niveau, classe, dispositifs: [],
+                        anneeNaissance: extraireAnnee(dateNaissance)
+                    });
+                    nbOk++;
+                } else { nbKo++; }
+            }
+
+            await batch.commit();
+            document.getElementById('uploadCsv').value = '';
+            await chargerEleves();
+            msgEl('msgImport',
+                `✅ ${nbOk} élève(s) importé(s)` + (nbKo>0 ? ` — ⚠️ ${nbKo} ligne(s) ignorée(s)` : ''),
+                'success');
+        } catch(err) {
+            msgEl('msgImport', '❌ Erreur : ' + err.message, 'error');
+        }
+    };
+    reader.readAsText(file, 'ISO-8859-1');
+};
+
+window.supprimerEleve = async function(id) {
+    if (!confirm('Supprimer cet élève ?')) return;
+    await deleteDoc(doc(db, COL_ELEVES, id));
+    await chargerEleves();
+};
+
+window.reinitialiserEleves = async function() {
+    if (!confirm('Supprimer TOUS les élèves ? Cette action est irréversible.')) return;
+    const snap = await getDocs(collection(db, COL_ELEVES));
+    const batch = writeBatch(db);
+    snap.docs.forEach(d => batch.delete(d.ref));
+    await batch.commit();
+    await chargerEleves();
+};
+
+window.editerEleve = function(id) {
+    const eleve = cache.eleves.find(e => e.id === id);
+    if (!eleve) return;
+
+    const dispsRef = cache.dispositifsRef || [];
+    const modal = document.createElement('div');
+    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;';
+    const contenu = document.createElement('div');
+    contenu.style.cssText = 'background:white;padding:28px;border-radius:10px;max-width:560px;width:90%;max-height:88vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,0.3);';
+
+    const classes = [...new Set(cache.eleves.map(e=>e.classe).filter(Boolean))].sort();
+    const classesOpts = classes.map(c => `<option value="${c}" ${c===eleve.classe?'selected':''}>${c}</option>`).join('');
+
+    let dispsHtml = '';
+    if (dispsRef.length === 0) {
+        dispsHtml = '<p style="color:#a0aec0;font-size:0.88rem;">Aucun dispositif — créez-en dans l\'onglet 🏷️ Dispositifs</p>';
+    } else {
+        dispsRef.forEach(d => {
+            const checked = (eleve.dispositifs||[]).includes(d) ? 'checked' : '';
+            dispsHtml += `<label style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;margin:3px;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.88rem;border:2px solid ${checked?'#553c9a':'#e2e8f0'};background:${checked?'#e9d8fd':'white'};color:${checked?'#553c9a':'#4a5568'};">
+                <input type="checkbox" name="modal_disp" value="${d}" ${checked} style="width:16px;height:16px;accent-color:#553c9a;">
+                ${d}</label>`;
+        });
+    }
+
+    contenu.innerHTML = `
+        <h3 style="margin-top:0;color:#1a365d;border-bottom:2px solid #bee3f8;padding-bottom:10px;">✏️ Modifier — ${eleve.prenom} ${eleve.nom}</h3>
+        <div class="grid-2">
+            <div class="form-group"><label>Nom</label><input type="text" id="edit_nom" value="${eleve.nom||''}"></div>
+            <div class="form-group"><label>Prénom</label><input type="text" id="edit_prenom" value="${eleve.prenom||''}"></div>
+        </div>
+        <div class="grid-2">
+            <div class="form-group"><label>Date de naissance</label><input type="text" id="edit_date" value="${eleve.dateNaissance||''}" placeholder="jj/mm/aaaa"></div>
+            <div class="form-group"><label>Sexe</label><select id="edit_sexe">
+                <option value="M" ${eleve.sexe==='M'?'selected':''}>M</option>
+                <option value="F" ${eleve.sexe==='F'?'selected':''}>F</option>
+            </select></div>
+        </div>
+        <div class="grid-2">
+            <div class="form-group"><label>Niveau</label><input type="text" id="edit_niveau" value="${eleve.niveau||''}"></div>
+            <div class="form-group"><label>Classe</label><select id="edit_classe">${classesOpts}</select></div>
+        </div>
+        <div class="form-group" style="margin-top:8px;">
+            <label>Dispositifs</label>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${dispsHtml}</div>
+        </div>
+        <div style="margin-top:20px;display:flex;gap:8px;">
+            <button onclick="sauvegarderEditionEleve('${id}')" class="btn-success">✅ Sauvegarder</button>
+            <button onclick="fermerModal()" class="btn-secondary">❌ Annuler</button>
+        </div>`;
+
+    modal.appendChild(contenu);
+    document.body.appendChild(modal);
+    modal.onclick = e => { if (e.target === modal) fermerModal(); };
+    window.currentEditModal = modal;
+};
+
+window.fermerModal = function() {
+    if (window.currentEditModal) { window.currentEditModal.remove(); window.currentEditModal = null; }
+};
+
+window.sauvegarderEditionEleve = async function(eleveId) {
+    const nom           = document.getElementById('edit_nom').value.trim();
+    const prenom        = document.getElementById('edit_prenom').value.trim();
+    const dateNaissance = document.getElementById('edit_date').value.trim();
+    const sexe          = document.getElementById('edit_sexe').value;
+    const niveau        = document.getElementById('edit_niveau').value.trim();
+    const classe        = document.getElementById('edit_classe').value;
+    const dispositifs   = Array.from(document.querySelectorAll('input[name="modal_disp"]:checked')).map(i=>i.value);
+    const anneeNaissance = (() => { const p=dateNaissance.split('/'); return p.length===3?parseInt(p[2]):null; })();
+
+    await setDoc(doc(db, COL_ELEVES, eleveId), { nom, prenom, dateNaissance, sexe, niveau, classe, dispositifs, anneeNaissance }, { merge: true });
+    fermerModal();
+    await chargerEleves();
+};
+
+// ════════════════════════════════════════════════════════════════
+//  TAB 2 — ENSEIGNANTS
+// ════════════════════════════════════════════════════════════════
+
+async function chargerEnseignants() {
+    if (!fbOk) return;
+    const snap = await getDocs(collection(db, COL_ENSEIGNANTS));
+    cache.enseignants = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    afficherListeEnseignants();
+    mettreAJourStats();
+    // Remplir checkboxes classes
+    const classes = [...new Set(cache.eleves.map(e=>e.classe).filter(Boolean))].sort();
+    const div = document.getElementById('classesCheckboxEns');
+    if (div) {
+        div.innerHTML = '';
+        classes.forEach(c => {
+            const item = document.createElement('div');
+            item.className = 'checkbox-item';
+            item.innerHTML = `<input type="checkbox" id="cens_${c}" value="${c}"><label for="cens_${c}">${c}</label>`;
+            div.appendChild(item);
+        });
+    }
+}
+
+function afficherListeEnseignants() {
+    const div = document.getElementById('listeEnseignants');
+    if (!div) return;
+    if (cache.enseignants.length === 0) { div.innerHTML = '<p class="text-muted">Aucun enseignant</p>'; return; }
+    let html = '<table><tr><th>Nom</th><th>Prénom</th><th>Classes</th><th></th></tr>';
+    cache.enseignants.forEach(ens => {
+        html += `<tr>
+            <td>${ens.nom||''}</td><td>${ens.prenom||''}</td>
+            <td>${(ens.classes||[]).join(', ')}</td>
+            <td><button onclick="supprimerEnseignant('${ens.id}')" class="btn-danger btn-sm">🗑️</button></td>
+        </tr>`;
+    });
+    html += '</table>';
+    div.innerHTML = html;
+}
+
+window.ajouterEnseignant = async function() {
+    if (!exigeFirebase()) return;
+    const nom = document.getElementById('nomEns').value.trim();
+    const prenom = document.getElementById('prenomEns').value.trim();
+    if (!nom || !prenom) { alert('Nom et prénom obligatoires'); return; }
+    const classes = Array.from(document.querySelectorAll('#classesCheckboxEns input:checked')).map(i=>i.value);
+    if (classes.length === 0) { alert('Sélectionne au moins une classe'); return; }
+    await addDoc(collection(db, COL_ENSEIGNANTS), { nom, prenom, classes });
+    document.getElementById('nomEns').value = '';
+    document.getElementById('prenomEns').value = '';
+    document.querySelectorAll('#classesCheckboxEns input').forEach(i => i.checked = false);
+    await chargerEnseignants();
+};
+
+window.supprimerEnseignant = async function(id) {
+    if (!confirm('Supprimer cet enseignant ?')) return;
+    await deleteDoc(doc(db, COL_ENSEIGNANTS, id));
+    await chargerEnseignants();
+};
+
+// ════════════════════════════════════════════════════════════════
+//  TAB 3 — QUESTIONNAIRES
+// ════════════════════════════════════════════════════════════════
+
+async function chargerQuestionnaires() {
+    if (!fbOk) return;
+    const snap = await getDocs(collection(db, COL_QUESTIONNAIRES));
+    cache.questionnaires = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    afficherListeQuestionnaires();
+    mettreAJourStats();
+}
+
+function afficherListeQuestionnaires() {
+    const div = document.getElementById('listeQuestionnaires');
+    if (!div) return;
+    if (cache.questionnaires.length === 0) { div.innerHTML = '<p class="text-muted">Aucun questionnaire</p>'; return; }
+    let html = '<table><tr><th>Titre</th><th>Questions</th><th>Créé le</th><th></th></tr>';
+    cache.questionnaires.forEach(q => {
+        html += `<tr>
+            <td><strong>${q.titre||''}</strong></td>
+            <td>${(q.questions||[]).length}</td>
+            <td>${q.dateCreation||''}</td>
+            <td><button onclick="supprimerQuestionnaire('${q.id}')" class="btn-danger btn-sm">🗑️</button></td>
+        </tr>`;
+    });
+    html += '</table>';
+    div.innerHTML = html;
+}
+
+window.genererQuestionsForm = function() {
+    const nb = parseInt(document.getElementById('nbQuestionsInput').value) || 1;
+    const div = document.getElementById('questionsForm');
+    div.innerHTML = '';
+    for (let i = 0; i < nb; i++) {
+        div.innerHTML += `
+            <div class="form-group">
+                <label>Question ${i+1}</label>
+                <input type="text" class="question-input" placeholder="Ex: L'élève lit couramment">
+            </div>`;
+    }
+};
+
+window.creerQuestionnaire = async function() {
+    if (!exigeFirebase()) return;
+    const titre = document.getElementById('titreQuestionnaire').value.trim();
+    if (!titre) { alert('Saisis un titre'); return; }
+    const inputs = document.querySelectorAll('.question-input');
+    const questions = Array.from(inputs).map(i=>i.value.trim()).filter(q=>q);
+    if (questions.length === 0) { alert('Ajoute au moins une question'); return; }
+    await addDoc(collection(db, COL_QUESTIONNAIRES), {
+        titre, questions,
+        dateCreation: new Date().toLocaleDateString('fr-FR')
+    });
+    document.getElementById('titreQuestionnaire').value = '';
+    document.getElementById('questionsForm').innerHTML = '';
+    await chargerQuestionnaires();
+    alert(`✅ Questionnaire "${titre}" créé !`);
+};
+
+window.supprimerQuestionnaire = async function(id) {
+    if (!confirm('Supprimer ce questionnaire et toutes ses réponses ?')) return;
+    await deleteDoc(doc(db, COL_QUESTIONNAIRES, id));
+    // Supprimer envois et réponses liés
+    const envSnap = await getDocs(query(collection(db, COL_ENVOIS), where('questId','==',id)));
+    const repSnap = await getDocs(query(collection(db, COL_REPONSES), where('questId','==',id)));
+    const batch = writeBatch(db);
+    envSnap.docs.forEach(d => batch.delete(d.ref));
+    repSnap.docs.forEach(d => batch.delete(d.ref));
+    await batch.commit();
+    await chargerQuestionnaires();
+};
+
+// ════════════════════════════════════════════════════════════════
+//  TAB 4 — ENVOI
+// ════════════════════════════════════════════════════════════════
+
+function mettreAJourFiltres() {
+    const eleves = cache.eleves;
+    const classes    = [...new Set(eleves.map(e=>e.classe).filter(Boolean))].sort();
+    const niveaux    = [...new Set(eleves.map(e=>e.niveau).filter(Boolean))].sort();
+    const annees     = [...new Set(eleves.map(e=>e.anneeNaissance).filter(Boolean))].sort((a,b)=>b-a);
+    const dispositifs= cache.dispositifsRef.length > 0 ? cache.dispositifsRef : [...new Set(eleves.flatMap(e=>e.dispositifs||[]))].sort();
+
+    function remplir(divId, vals, onChange) {
+        const div = document.getElementById(divId);
+        if (!div) return;
+        div.innerHTML = '';
+        vals.forEach(v => {
+            const item = document.createElement('div');
+            item.className = 'checkbox-item';
+            item.innerHTML = `<input type="checkbox" id="f_${divId}_${v}" value="${v}" onchange="${onChange}"><label for="f_${divId}_${v}">${v}</label>`;
+            div.appendChild(item);
+        });
+    }
+    remplir('classesCheckbox',       classes,     'mettreAJourCountEleves()');
+    remplir('niveauxCheckbox',       niveaux,     'mettreAJourCountEleves()');
+    remplir('anneeNaissanceCheckbox',annees,      'mettreAJourCountEleves()');
+    remplir('dispositifsCheckbox',   dispositifs, 'mettreAJourCountEleves()');
+}
+
+async function preparerEnvoi() {
+    await chargerEleves();
+    await chargerQuestionnaires();
+    // Remplir select questionnaire
+    const sel = document.getElementById('selectQuestionnaire');
+    if (sel) {
+        sel.innerHTML = '<option value="">-- Choisir --</option>';
+        cache.questionnaires.forEach(q => {
+            const opt = document.createElement('option');
+            opt.value = q.id; opt.textContent = q.titre;
+            sel.appendChild(opt);
+        });
+    }
+    mettreAJourFiltres();
+}
+
+window.onSelectQuestEnvoi = function() {
+    const val = document.getElementById('selectQuestionnaire').value;
+    document.getElementById('sectionSelection').style.display = val ? 'block' : 'none';
+    document.getElementById('resultatLien').innerHTML = '';
+    mettreAJourCountEleves();
+};
+
+window.mettreAJourCountEleves = function() {
+    const filtrés = elevesFiltres();
+    const countEl = document.getElementById('countEleves');
+    const previewEl = document.getElementById('previewEleves');
+    if (countEl) countEl.textContent = filtrés.length;
+    if (previewEl) {
+        if (filtrés.length === 0) {
+            previewEl.innerHTML = '<p class="text-muted">Aucun élève correspondant</p>';
+        } else {
+            const affichés = filtrés.slice(0, 30);
+            previewEl.innerHTML = affichés.map(e =>
+                `<span style="display:inline-block; background:#e2e8f0; border-radius:4px; padding:2px 8px; margin:2px; font-size:0.85rem;">${e.prenom} ${e.nom} <small>(${e.classe})</small></span>`
+            ).join('') + (filtrés.length > 30 ? `<p class="text-muted">… et ${filtrés.length - 30} autres</p>` : '');
+        }
+    }
+};
+
+function elevesFiltres() {
+    const classes    = Array.from(document.querySelectorAll('#classesCheckbox input:checked')).map(i=>i.value);
+    const niveaux    = Array.from(document.querySelectorAll('#niveauxCheckbox input:checked')).map(i=>i.value);
+    const annees     = Array.from(document.querySelectorAll('#anneeNaissanceCheckbox input:checked')).map(i=>parseInt(i.value));
+    const dispositifs= Array.from(document.querySelectorAll('#dispositifsCheckbox input:checked')).map(i=>i.value);
+    return cache.eleves.filter(e => {
+        if (classes.length     > 0 && !classes.includes(e.classe))                              return false;
+        if (niveaux.length     > 0 && !niveaux.includes(e.niveau))                              return false;
+        if (annees.length      > 0 && !annees.includes(e.anneeNaissance))                       return false;
+        if (dispositifs.length > 0 && !dispositifs.some(d=>(e.dispositifs||[]).includes(d)))    return false;
+        return true;
+    });
+}
+
+window.genererLien = async function() {
+    if (!exigeFirebase()) return;
+    const questId = document.getElementById('selectQuestionnaire').value;
+    if (!questId) { alert('Sélectionne un questionnaire'); return; }
+    const elevesCibles = elevesFiltres();
+    if (elevesCibles.length === 0) { alert('Aucun élève sélectionné'); return; }
+
+    const ref = await addDoc(collection(db, COL_ENVOIS), {
+        questId,
+        eleveIds: elevesCibles.map(e=>e.id),
+        dateEnvoi: new Date().toLocaleString('fr-FR')
+    });
+    const envoiId = ref.id;
+
+    const base = window.location.href.split('?')[0];
+    const lien = base + '?envoiId=' + envoiId;
+    const quest = cache.questionnaires.find(q => q.id === questId);
+
+    document.getElementById('resultatLien').innerHTML = `
+        <div class="lien-result">
+            <p style="margin:0 0 8px; font-weight:700; color:#22543d; font-size:1rem;">
+                ✅ Lien généré — <em>${quest ? quest.titre : ''}</em>
+            </p>
+            <p style="margin:0 0 10px; color:#276749; font-size:0.88rem;">
+                ${elevesCibles.length} élève(s) ciblé(s). Envoyez ce lien aux enseignants concernés.
+            </p>
+            <div class="lien-box">
+                <input id="champLien" type="text" value="${lien}" readonly>
+                <button onclick="copierLien()" class="btn-success btn-sm">📋 Copier</button>
+            </div>
+            <a href="${lien}" target="_blank" class="lien-tester">🔗 Tester le lien</a>
+            <p style="margin:10px 0 0; color:#276749; font-size:0.82rem;">
+                ID envoi : <code>${envoiId}</code>
+            </p>
+        </div>`;
+};
+
+window.copierLien = function() {
+    const champ = document.getElementById('champLien');
+    if (!champ) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(champ.value)
+            .then(()=>alert('✅ Lien copié !'))
+            .catch(()=>{ champ.select(); document.execCommand('copy'); alert('✅ Lien copié !'); });
+    } else {
+        champ.select(); document.execCommand('copy'); alert('✅ Lien copié !');
+    }
+};
+
+// ════════════════════════════════════════════════════════════════
+//  TAB 5 — RÉPONDRE (vue enseignant)
+// ════════════════════════════════════════════════════════════════
+
+let currentEnvoi = null;
+let currentQuest = null;
+let reponsesEnCours = {}; // { questIdx: { eleveId: bool } }
+
+async function chargerDepuisUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const envoiId = params.get('envoiId');
+    if (!envoiId) {
+        document.getElementById('msgChargement').innerHTML =
+            '<p style="color:#718096;">Ouvrez ce formulaire via le lien fourni par la direction.</p>';
+        return;
+    }
+    if (!fbOk) {
+        document.getElementById('msgChargement').innerHTML =
+            '<div class="alert alert-error">❌ Firebase non configuré — contactez la direction.</div>';
+        return;
+    }
+
+    // Basculer sur l'onglet Répondre
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('repondre').classList.add('active');
+
+    document.getElementById('msgChargement').innerHTML = '<p>⏳ Chargement du questionnaire…</p>';
+
+    try {
+        // Charger l'envoi
+        const envoiDoc = await getDoc(doc(db, COL_ENVOIS, envoiId));
+        if (!envoiDoc.exists()) {
+            document.getElementById('msgChargement').innerHTML =
+                '<div class="alert alert-error">❌ Lien invalide ou expiré.</div>'; return;
+        }
+        currentEnvoi = { id: envoiDoc.id, ...envoiDoc.data() };
+
+        // Charger le questionnaire
+        const questDoc = await getDoc(doc(db, COL_QUESTIONNAIRES, currentEnvoi.questId));
+        if (!questDoc.exists()) {
+            document.getElementById('msgChargement').innerHTML =
+                '<div class="alert alert-error">❌ Questionnaire introuvable.</div>'; return;
+        }
+        currentQuest = { id: questDoc.id, ...questDoc.data() };
+
+        // Charger les élèves ciblés
+        const snap = await getDocs(collection(db, COL_ELEVES));
+        const tousEleves = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const elevesCibles = tousEleves.filter(e => (currentEnvoi.eleveIds||[]).includes(e.id));
+
+        // Classes disponibles
+        const classes = [...new Set(elevesCibles.map(e=>e.classe).filter(Boolean))].sort();
+        const sel = document.getElementById('selectClasse');
+        sel.innerHTML = '<option value="">-- Choisir votre classe --</option>';
+        classes.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c; opt.textContent = c; sel.appendChild(opt);
+        });
+
+        // Stocker les élèves ciblés dans le select pour y accéder après
+        sel._elevesCibles = elevesCibles;
+
+        // Initialiser reponsesEnCours
+        reponsesEnCours = {};
+        currentQuest.questions.forEach((q, qi) => {
+            reponsesEnCours[qi] = {};
+            elevesCibles.forEach(e => { reponsesEnCours[qi][e.id] = false; });
+        });
+
+        document.getElementById('sectionChargement').style.display = 'none';
+        document.getElementById('sectionRepondre').style.display = 'block';
+        document.getElementById('titreQuestionnaireAcces').textContent = '📋 ' + currentQuest.titre;
+
+    } catch(err) {
+        document.getElementById('msgChargement').innerHTML =
+            '<div class="alert alert-error">❌ Erreur : ' + err.message + '</div>';
+    }
+}
+
+window.afficherFormsEleves = function() {
+    const sel = document.getElementById('selectClasse');
+    const classe = sel.value;
+    const formsDiv = document.getElementById('formsEleves');
+    const btnSauv = document.getElementById('btnSauvegarder');
+    if (!classe) { formsDiv.innerHTML = ''; btnSauv.style.display='none'; return; }
+
+    const elevesCibles = sel._elevesCibles || [];
+    const elevesClasse = elevesCibles.filter(e => e.classe === classe)
+        .sort((a,b) => (a.nom||'').localeCompare(b.nom||''));
+
+    if (elevesClasse.length === 0) {
+        formsDiv.innerHTML = '<p class="text-muted">Aucun élève pour cette classe.</p>';
+        btnSauv.style.display = 'none'; return;
+    }
+
+    let html = '';
+    currentQuest.questions.forEach((q, qi) => {
+        html += `<div class="question-card">
+            <h4>Q${qi+1} — ${q}</h4>
+            <div>`;
+        elevesClasse.forEach(e => {
+            html += `<button class="eleve-btn" id="btn_${qi}_${e.id}"
+                onclick="toggleEleve(${qi},'${e.id}')">
+                <span id="ico_${qi}_${e.id}">◻️</span> ${e.prenom} ${e.nom}
+            </button>`;
+        });
+        html += '</div></div>';
+    });
+    formsDiv.innerHTML = html;
+    btnSauv.style.display = 'block';
+
+    // Restaurer l'état des cases
+    currentQuest.questions.forEach((q, qi) => {
+        elevesClasse.forEach(e => {
+            if (reponsesEnCours[qi] && reponsesEnCours[qi][e.id]) {
+                document.getElementById(`btn_${qi}_${e.id}`).classList.add('actif');
+                document.getElementById(`ico_${qi}_${e.id}`).textContent = '✅';
+            }
+        });
+    });
+};
+
+window.toggleEleve = function(qi, eleveId) {
+    if (!reponsesEnCours[qi]) reponsesEnCours[qi] = {};
+    const etat = !reponsesEnCours[qi][eleveId];
+    reponsesEnCours[qi][eleveId] = etat;
+    const btn = document.getElementById(`btn_${qi}_${eleveId}`);
+    const ico = document.getElementById(`ico_${qi}_${eleveId}`);
+    if (btn) btn.classList.toggle('actif', etat);
+    if (ico) ico.textContent = etat ? '✅' : '◻️';
+};
+
+window.sauvegarderReponses = async function() {
+    if (!exigeFirebase() || !currentEnvoi || !currentQuest) return;
+    const classe = document.getElementById('selectClasse').value;
+    if (!classe) { alert('Sélectionne ta classe'); return; }
+
+    try {
+        // Une réponse par document (questId + envoiId + classe)
+        const repId = currentEnvoi.id + '_' + classe.replace(/\s+/g,'_');
+        await setDoc(doc(db, COL_REPONSES, repId), {
+            questId:  currentQuest.id,
+            envoiId:  currentEnvoi.id,
+            classe,
+            reponses: reponsesEnCours,
+            savedAt:  new Date().toLocaleString('fr-FR')
+        });
+        alert('✅ Réponses sauvegardées !');
+    } catch(err) {
+        alert('❌ Erreur : ' + err.message);
+    }
+};
+
+// ════════════════════════════════════════════════════════════════
+//  TAB 6 — RÉPONSES (temps réel)
+// ════════════════════════════════════════════════════════════════
+
+async function preparerSelectReponses() {
+    await chargerQuestionnaires();
+    const sel = document.getElementById('selectQuestReponses');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">-- Choisir --</option>';
+    cache.questionnaires.forEach(q => {
+        const opt = document.createElement('option');
+        opt.value = q.id; opt.textContent = q.titre; sel.appendChild(opt);
+    });
+}
+
+window.abonnerReponses = function() {
+    const questId = document.getElementById('selectQuestReponses').value;
+    // Désabonner le listener précédent
+    if (unsubReponses) { unsubReponses(); unsubReponses = null; }
+    const section = document.getElementById('sectionReponses');
+    if (!questId) { section.style.display = 'none'; return; }
+
+    const quest = cache.questionnaires.find(q => q.id === questId);
+    section.style.display = 'block';
+    document.getElementById('titreReponses').textContent = quest ? quest.titre : '';
+    document.getElementById('contenuReponses').innerHTML = '<p class="text-muted">⏳ Chargement…</p>';
+
+    // Écoute en temps réel
+    const q = query(collection(db, COL_REPONSES), where('questId','==',questId));
+    unsubReponses = onSnapshot(q, snap => {
+        const reponses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        afficherTableauReponses(quest, reponses);
+    });
+};
+
+function afficherTableauReponses(quest, reponses) {
+    const div = document.getElementById('contenuReponses');
+    if (!div || !quest) return;
+
+    if (reponses.length === 0) {
+        div.innerHTML = '<div class="alert alert-info">Aucune réponse reçue pour l\'instant.</div>'; return;
+    }
+
+    const elevesMap = {};
+    cache.eleves.forEach(e => { elevesMap[e.id] = e; });
+
+    // Construire repParEleve depuis structure qi → { eleveId: bool }
+    const repParEleve = {};
+    reponses.forEach(rep => {
+        const repp = rep.reponses || {};
+        Object.entries(repp).forEach(([qi, elevesObj]) => {
+            if (typeof elevesObj !== 'object') return;
+            Object.entries(elevesObj).forEach(([eleveId, checked]) => {
+                if (checked) {
+                    if (!repParEleve[eleveId]) repParEleve[eleveId] = {};
+                    repParEleve[eleveId][qi] = true;
+                }
+            });
+        });
+    });
+
+    // Uniquement élèves avec au moins une réponse cochée
+    const elevesAvec = cache.eleves.filter(e =>
+        repParEleve[e.id] && Object.values(repParEleve[e.id]).some(v => v)
+    );
+
+    if (elevesAvec.length === 0) {
+        div.innerHTML = '<div class="alert alert-info">Aucune réponse cochée pour l\'instant.</div>'; return;
+    }
+
+    const classes = [...new Set(elevesAvec.map(e => e.classe))].sort();
+    let html = `<p style="margin:0 0 12px;color:#718096;font-size:0.9rem;"><strong>${elevesAvec.length}</strong> élève(s) avec au moins une réponse cochée</p>`;
+
+    classes.forEach(classe => {
+        const elevesClasse = elevesAvec
+            .filter(e => e.classe === classe)
+            .sort((a,b) => (a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+
+        html += `<div style="margin-bottom:24px;">
+            <div style="padding:8px 14px;background:#1a365d;color:white;border-radius:6px 6px 0 0;font-weight:700;">
+                🏫 ${classe} — ${elevesClasse.length} élève(s)
+            </div>
+            <table style="margin:0;border-radius:0 0 8px 8px;"><tr>
+                <th>Élève</th><th>Niveau</th><th>Dispositifs</th>`;
+        quest.questions.forEach((q,i) => {
+            html += `<th style="text-align:center;min-width:50px;">Q${i+1}</th>`;
+        });
+        html += '</tr>';
+
+        elevesClasse.forEach(e => {
+            const reps = repParEleve[e.id] || {};
+            const disps = (e.dispositifs||[]).length > 0
+                ? e.dispositifs.map(d => `<span style="background:#e9d8fd;color:#553c9a;border-radius:4px;padding:1px 6px;font-size:0.8em;font-weight:600;">${d}</span>`).join(' ')
+                : '—';
+            html += `<tr><td><strong>${e.prenom} ${e.nom}</strong></td><td>${e.niveau||''}</td><td>${disps}</td>`;
+            quest.questions.forEach((q,qi) => {
+                const val = reps[qi] || reps[String(qi)];
+                html += `<td style="text-align:center;">${val ? '✅' : ''}</td>`;
+            });
+            html += '</tr>';
+        });
+        html += '</table></div>';
+    });
+
+    html += '<div style="margin-top:8px;padding:12px 16px;background:#f7fafc;border-radius:8px;border:1px solid #e2e8f0;">';
+    html += '<strong style="color:#2c5282;">Légende :</strong><ol style="margin:6px 0 0;color:#4a5568;font-size:0.9rem;">';
+    quest.questions.forEach(q => { html += `<li>${q}</li>`; });
+    html += '</ol></div>';
+
+    div.innerHTML = html;
+}
+// ════════════════════════════════════════════════════════════════
+//  TAB 7 — EXPORT
+// ════════════════════════════════════════════════════════════════
+
+async function preparerExport() {
+    await chargerQuestionnaires();
+    const sel = document.getElementById('selectQuestExport');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">-- Choisir --</option>';
+    cache.questionnaires.forEach(q => {
+        const opt = document.createElement('option');
+        opt.value = q.id; opt.textContent = q.titre; sel.appendChild(opt);
+    });
+}
+
+window.onSelectQuestExport = function() {
+    const val = document.getElementById('selectQuestExport').value;
+    document.getElementById('sectionExportFormat').style.display = val ? 'block' : 'none';
+    document.getElementById('sectionSelectColonnes').style.display = 'none';
+};
+
+window.lancerExport = function() {
+    const format = document.querySelector('input[name="formatExport"]:checked').value;
+    if (format === 'csv') exporterCsv();
+    else {
+        document.getElementById('sectionSelectColonnes').style.display = 'block';
+        preparerColonnesPdf();
+    }
+};
+
+async function exporterCsv() {
+    const questId = document.getElementById('selectQuestExport').value;
+    const quest = cache.questionnaires.find(q => q.id === questId);
+    if (!quest) return;
+
+    const snap = await getDocs(query(collection(db, COL_REPONSES), where('questId','==',questId)));
+    const reponses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const elevesMap = {};
+    cache.eleves.forEach(e => { elevesMap[e.id] = e; });
+
+    let csv = 'Classe,Élève,Nom,Prénom,Niveau,Sexe,Dispositifs';
+    quest.questions.forEach((q,i) => { csv += `,Q${i+1}`; });
+    csv += '\n';
+
+    reponses.forEach(rep => {
+        const repp = rep.reponses || {};
+        const allIds = new Set();
+        Object.values(repp).forEach(qMap => Object.keys(qMap).forEach(id => allIds.add(id)));
+        [...allIds].forEach(eleveId => {
+            const e = elevesMap[eleveId];
+            csv += `"${rep.classe}","${e ? e.nom+' '+e.prenom : eleveId}","${e?e.nom:''}","${e?e.prenom:''}","${e?e.niveau:''}","${e?e.sexe:''}","${(e&&e.dispositifs||[]).join('; ')}"`;
+            quest.questions.forEach((q, qi) => {
+                csv += `,"${(repp[qi]&&repp[qi][eleveId]) ? 'Oui' : 'Non'}"`;
+            });
+            csv += '\n';
+        });
+    });
+
+    const blob = new Blob(['\uFEFF'+csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = quest.titre.replace(/\s+/g,'_') + '_reponses.csv';
+    a.click(); URL.revokeObjectURL(url);
+}
+
+function preparerColonnesPdf() {
+    const questId = document.getElementById('selectQuestExport').value;
+    const quest = cache.questionnaires.find(q => q.id === questId);
+    const div = document.getElementById('colonnesCheckbox');
+    if (!div || !quest) return;
+    const cols = [
+        {id:'classe',label:'Classe'},{id:'nom',label:'Nom'},{id:'prenom',label:'Prénom'},
+        {id:'niveau',label:'Niveau'},{id:'sexe',label:'Sexe'},{id:'dispositifs',label:'Dispositifs'}
+    ];
+    quest.questions.forEach((q,i) => cols.push({id:`q${i}`,label:`Q${i+1}: ${q.substring(0,30)}`}));
+    div.innerHTML = '';
+    cols.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'checkbox-item';
+        item.innerHTML = `<input type="checkbox" id="col_${c.id}" value="${c.id}" checked><label for="col_${c.id}">${c.label}</label>`;
+        div.appendChild(item);
+    });
+}
+
+window.exporterPdf = async function() {
+    const questId = document.getElementById('selectQuestExport').value;
+    const quest = cache.questionnaires.find(q => q.id === questId);
+    if (!quest) return;
+    const colonnes = Array.from(document.querySelectorAll('#colonnesCheckbox input:checked')).map(i=>i.value);
+    const snap = await getDocs(query(collection(db, COL_REPONSES), where('questId','==',questId)));
+    const reponses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const elevesMap = {};
+    cache.eleves.forEach(e => { elevesMap[e.id] = e; });
+
+    let corps = '';
+    reponses.forEach(rep => {
+        const repp = rep.reponses || {};
+        const allIds = new Set();
+        Object.values(repp).forEach(qMap => Object.keys(qMap).forEach(id => allIds.add(id)));
+        [...allIds].forEach(eleveId => {
+            const e = elevesMap[eleveId];
+            corps += '<tr>';
+            if (colonnes.includes('classe'))     corps += `<td>${rep.classe}</td>`;
+            if (colonnes.includes('nom'))        corps += `<td>${e?e.nom:''}</td>`;
+            if (colonnes.includes('prenom'))     corps += `<td>${e?e.prenom:''}</td>`;
+            if (colonnes.includes('niveau'))     corps += `<td>${e?e.niveau:''}</td>`;
+            if (colonnes.includes('sexe'))       corps += `<td style="text-align:center">${e?e.sexe:''}</td>`;
+            if (colonnes.includes('dispositifs')) corps += `<td>${(e&&e.dispositifs||[]).join('; ')}</td>`;
+            quest.questions.forEach((q,qi) => {
+                if (colonnes.includes(`q${qi}`)) corps += `<td style="text-align:center">${(repp[qi]&&repp[qi][eleveId])?'✅':'❌'}</td>`;
+            });
+            corps += '</tr>';
+        });
+    });
+
+    let entetes = '';
+    if (colonnes.includes('classe'))      entetes += '<th>Classe</th>';
+    if (colonnes.includes('nom'))         entetes += '<th>Nom</th>';
+    if (colonnes.includes('prenom'))      entetes += '<th>Prénom</th>';
+    if (colonnes.includes('niveau'))      entetes += '<th>Niveau</th>';
+    if (colonnes.includes('sexe'))        entetes += '<th>Sexe</th>';
+    if (colonnes.includes('dispositifs')) entetes += '<th>Dispositifs</th>';
+    quest.questions.forEach((q,i) => {
+        if (colonnes.includes(`q${i}`)) entetes += `<th>Q${i+1}</th>`;
+    });
+
+    const htmlPdf = `<div style="font-family:Arial,sans-serif;padding:20px;">
+        <h2 style="color:#1a365d;text-align:center;">${quest.titre}</h2>
+        <p style="text-align:center;color:#718096;">Généré le ${new Date().toLocaleString('fr-FR')}</p>
+        <table style="width:100%;border-collapse:collapse;">
+            <thead><tr style="background:#ebf4ff;">${entetes}</tr></thead>
+            <tbody>${corps}</tbody>
+        </table>
+        <p style="text-align:center;font-size:11px;color:#a0aec0;margin-top:30px;">© A Juarez — Tous droits réservés</p>
+    </div>`;
+
+    const el = document.createElement('div');
+    el.innerHTML = htmlPdf;
+    html2pdf().set({
+        margin:10, filename: quest.titre.replace(/\s+/g,'_')+'_reponses.pdf',
+        html2canvas:{scale:2}, jsPDF:{orientation:'landscape',unit:'mm',format:'a4'}
+    }).from(el).save();
+};
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+
+
+// ════════════════════════════════════════════════════════════════
+//  DISPOSITIFS
+// ════════════════════════════════════════════════════════════════
+
+async function chargerDispositifsRef() {
+    if (!fbOk) return;
+    const snap = await getDocs(collection(db, COL_DISPOSITIFS));
+    cache.dispositifsRef = snap.docs.map(d => d.data().nom).filter(Boolean).sort();
+    afficherGestionDispositifs();
+    // Mettre à jour les filtres envoi
+    mettreAJourFiltres();
+}
+
+function afficherGestionDispositifs() {
+    const divListe = document.getElementById('listeDispositifs');
+    if (!divListe) return;
+    const disps = cache.dispositifsRef;
+    if (disps.length === 0) {
+        divListe.innerHTML = '<p class="text-muted">Aucun dispositif créé</p>'; return;
+    }
+    let html = '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">';
+    disps.forEach(d => {
+        html += `<div style="display:flex;align-items:center;gap:6px;background:#e9d8fd;border-radius:8px;padding:8px 14px;">
+            <span style="font-weight:700;color:#553c9a;">🏷️ ${d}</span>
+            <button onclick="supprimerDispositifRef('${d}')" class="btn-danger btn-sm" style="padding:3px 8px;font-size:12px;">✕</button>
+        </div>`;
+    });
+    html += '</div>';
+    html += '<table><tr><th>Dispositif</th><th>Nb élèves</th><th>Élèves</th></tr>';
+    disps.forEach(d => {
+        const avec = cache.eleves.filter(e => (e.dispositifs||[]).includes(d));
+        html += `<tr><td><strong>${d}</strong></td><td style="text-align:center">${avec.length}</td>
+            <td style="font-size:0.85rem;color:#4a5568">${avec.map(e=>e.prenom+' '+e.nom).join(', ')||'—'}</td></tr>`;
+    });
+    html += '</table>';
+    divListe.innerHTML = html;
+}
+
+window.creerDispositif = async function() {
+    if (!fbOk) return;
+    const input = document.getElementById('nomNouveauDisp');
+    const nom = (input.value||'').trim();
+    if (!nom) { alert('Saisis un nom'); return; }
+    if (cache.dispositifsRef.includes(nom)) {
+        document.getElementById('msgDispositif').innerHTML = '<div class="alert alert-error">Ce dispositif existe déjà</div>'; return;
+    }
+    const ref = doc(collection(db, COL_DISPOSITIFS));
+    await setDoc(ref, { nom });
+    input.value = '';
+    await chargerDispositifsRef();
+    document.getElementById('msgDispositif').innerHTML = '<div class="alert alert-success">✅ Dispositif "' + nom + '" créé !</div>';
+    setTimeout(() => { const m=document.getElementById('msgDispositif'); if(m) m.innerHTML=''; }, 3000);
+};
+
+window.supprimerDispositifRef = async function(nom) {
+    if (!confirm('Supprimer "' + nom + '" ? Il sera retiré de tous les élèves.')) return;
+    // Supprimer dans la collection référentiel
+    const snap = await getDocs(query(collection(db, COL_DISPOSITIFS), where('nom','==',nom)));
+    const batch = writeBatch(db);
+    snap.docs.forEach(d => batch.delete(d.ref));
+    // Retirer des élèves
+    const elevesAvec = cache.eleves.filter(e => (e.dispositifs||[]).includes(nom));
+    for (const e of elevesAvec) {
+        const newDisps = (e.dispositifs||[]).filter(d => d !== nom);
+        batch.update(doc(db, COL_ELEVES, e.id), { dispositifs: newDisps });
+    }
+    await batch.commit();
+    await chargerDispositifsRef();
+    await chargerEleves();
+};
+
+window.filtrerElevesDisp = function() {
+    const q = (document.getElementById('rechercheEleveDisp').value||'').trim().toLowerCase();
+    const div = document.getElementById('listeElevesDisp');
+    if (!div) return;
+    if (q.length < 2) { div.innerHTML = '<p class="text-muted">Tapez au moins 2 caractères</p>'; return; }
+    const trouvés = cache.eleves.filter(e =>
+        (e.nom||'').toLowerCase().includes(q)||(e.prenom||'').toLowerCase().includes(q)
+    ).sort((a,b)=>(a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+    if (trouvés.length === 0) { div.innerHTML = '<p class="text-muted">Aucun élève trouvé</p>'; return; }
+    const disps = cache.dispositifsRef;
+    let html = '';
+    trouvés.forEach(e => {
+        const dispActuels = e.dispositifs||[];
+        html += `<div style="background:#f7fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                <strong style="color:#1a365d;">${e.prenom} ${e.nom}</strong>
+                <span style="font-size:0.85rem;color:#718096;">${e.niveau} — ${e.classe}</span>
+            </div>
+            <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">`;
+        if (disps.length === 0) {
+            html += '<span style="color:#a0aec0;font-size:0.85rem;">Aucun dispositif — créez-en ci-dessus</span>';
+        } else {
+            disps.forEach(d => {
+                const ck = dispActuels.includes(d);
+                html += `<label style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.88rem;border:2px solid ${ck?'#553c9a':'#e2e8f0'};background:${ck?'#e9d8fd':'white'};color:${ck?'#553c9a':'#4a5568'};">
+                    <input type="checkbox" ${ck?'checked':''} onchange="toggleDispositifEleve('${e.id}','${d}',this.checked)" style="width:16px;height:16px;accent-color:#553c9a;">${d}</label>`;
+            });
+        }
+        html += '</div></div>';
+    });
+    div.innerHTML = html;
+};
+
+window.toggleDispositifEleve = async function(eleveId, dispositif, actif) {
+    const eleve = cache.eleves.find(e => e.id === eleveId);
+    if (!eleve) return;
+    let disps = [...(eleve.dispositifs||[])];
+    if (actif && !disps.includes(dispositif)) disps.push(dispositif);
+    else if (!actif) disps = disps.filter(d => d !== dispositif);
+    disps.sort();
+    await setDoc(doc(db, COL_ELEVES, eleveId), { dispositifs: disps }, { merge: true });
+    await chargerEleves();
+    afficherGestionDispositifs();
+    // Re-filtrer
+    if ((document.getElementById('rechercheEleveDisp').value||'').length >= 2) filtrerElevesDisp();
+};
+
+async function init() {
+    if (!fbOk) return;
+    await chargerDispositifsRef();
+    await chargerEleves();
+    await chargerEnseignants();
+    await chargerQuestionnaires();
+    mettreAJourStats();
+
+    // Si URL contient envoiId → vue enseignant
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('envoiId')) {
+        chargerDepuisUrl();
+    }
+}
+
+init();
+
+</script>
+
+<!-- html2pdf pour l'export PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+</body>
+</html>
